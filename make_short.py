@@ -1,6 +1,7 @@
 """Turns one script file (scripts/*.json) into a finished 9:16 Short.
 
 usage: python make_short.py scripts/001-venus.json out
+       python make_short.py scripts/003-antikythera-3d.json out plan   # voice and render plan only, for 3D films
 """
 import hashlib, json, math, re, subprocess, sys, time, wave
 from pathlib import Path
@@ -8,7 +9,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 import requests
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = Path(__file__).resolve().parent
 FONT = str(ROOT / "assets" / "Anton-Regular.ttf")
@@ -236,17 +237,113 @@ class Compare:
         return np.asarray(img)
 
 
-def header(name):
-    """Channel name, drawn once as an overlay."""
+class Clip:
+    """Finished moving pictures, stored as numbered parts: s1_00000.mp4, s1_00065.mp4, ..."""
+    def __init__(self, folder, name):
+        self.files, self.cap, self.last = sorted(folder.glob(f"{name}_*.mp4")), None, None
+        if not self.files:
+            raise SystemExit(f"No clip for {name}")
+
+    def frame(self, p):
+        while True:
+            if self.cap is None:
+                if not self.files:
+                    return self.last
+                self.cap = cv2.VideoCapture(str(self.files.pop(0)))
+            ok, img = self.cap.read()
+            if ok:
+                if img.shape[:2] != (H, W):
+                    img = cv2.resize(img, (W, H), interpolation=cv2.INTER_LANCZOS4)
+                self.last = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
+                return self.last
+            self.cap = None
+
+
+class Counter:
+    """A running number over a scene, such as 1 to 30 gears or the passing years."""
+    def __init__(self, c):
+        self.c, self.font, self.small, self.cache = c, ImageFont.truetype(FONT, 150), ImageFont.truetype(FONT, 54), {}
+
+    def draw(self, frame, p):
+        c = self.c
+        q = np.clip((p - c.get("start", 0.1)) / (c.get("end", 0.8) - c.get("start", 0.1)), 0, 1)
+        if p < c.get("start", 0.1) * 0.6:
+            return
+        v = round(c["from"] + (c["to"] - c["from"]) * q)
+        if c.get("years"):
+            v = v - v % 10 if 0 < q < 1 else v
+            big, small = str(abs(v) or 1), "BC" if v < 0 else "AD"
+        else:
+            big, small = str(v), c.get("label", "")
+        if (big, small) not in self.cache:
+            layer = Image.new("RGBA", (W, 260))
+            d = ImageDraw.Draw(layer)
+            for _ in range(2):                          # soft dark halo keeps the number readable on any picture
+                d.text((W / 2, 95), big, font=self.font, fill=(0, 0, 0, 255), anchor="mm", stroke_width=14, stroke_fill=(0, 0, 0, 255))
+                d.text((W / 2, 212), small, font=self.small, fill=(0, 0, 0, 255), anchor="mm", stroke_width=10, stroke_fill=(0, 0, 0, 255))
+                layer = layer.filter(ImageFilter.GaussianBlur(9))
+                d = ImageDraw.Draw(layer)
+            d.text((W / 2, 95), big, font=self.font, fill=(255, 255, 255, 255), anchor="mm")
+            d.text((W / 2, 212), small, font=self.small, fill=(*ACCENT, 255), anchor="mm")
+            a = np.asarray(layer).astype(np.uint16)
+            self.cache = {(big, small): (a[..., :3], a[..., 3:])}
+        rgb, a = self.cache[(big, small)]
+        y = c.get("y", 300)
+        box = frame[y:y + 260]
+        box[:] = ((box * (255 - a) + rgb * a) // 255).astype(np.uint8)
+
+
+def header(name, handle="", avatar=None):
+    """Channel picture, name and handle, drawn once as an overlay."""
     layer = Image.new("RGBA", (W, H))
     d = ImageDraw.Draw(layer)
-    f = ImageFont.truetype(FONT, 46)
-    w = d.textlength(name, font=f)
-    d.rounded_rectangle((W / 2 - w / 2 - 34, 190, W / 2 + w / 2 + 34, 270), 40, fill=(0, 0, 0, 150))
-    d.text((W / 2, 230), name, font=f, fill=(*ACCENT, 255), anchor="mm")
+    if not handle:
+        f = ImageFont.truetype(FONT, 46)
+        w = d.textlength(name, font=f)
+        d.rounded_rectangle((W / 2 - w / 2 - 34, 190, W / 2 + w / 2 + 34, 270), 40, fill=(0, 0, 0, 150))
+        d.text((W / 2, 230), name, font=f, fill=(*ACCENT, 255), anchor="mm")
+    else:
+        f, g = ImageFont.truetype(FONT, 44), ImageFont.truetype(str(ROOT / "assets" / "FiraSans-Medium.ttf"), 30)
+        w = max(d.textlength(name, font=f), d.textlength(handle, font=g))
+        x = W / 2 - (w + 128) / 2
+        d.rounded_rectangle((x - 14, 172, x + w + 150, 284), 56, fill=(0, 0, 0, 140))
+        pic = Image.open(ROOT / avatar).convert("RGB").resize((96, 96), Image.LANCZOS)
+        mask = Image.new("L", (384, 384))
+        ImageDraw.Draw(mask).ellipse((4, 4, 380, 380), fill=255)
+        layer.paste(pic, (round(x - 6), 180), mask.resize((96, 96), Image.LANCZOS))
+        d.text((x + 108, 211), name, font=f, fill=(*ACCENT, 255), anchor="lm")
+        d.text((x + 108, 254), handle, font=g, fill=(255, 255, 255, 235), anchor="lm")
     a = np.asarray(layer).astype(np.uint16)
-    box = np.s_[180:280, :]
+    box = np.s_[165:295, :]
     return box, a[box][..., :3], a[box][..., 3:]
+
+
+def frame_range(span):
+    """Output frames that show a scene: every i with start <= i / FPS < end."""
+    return math.ceil(span[0] * FPS - 1e-6), math.ceil(span[1] * FPS - 1e-6)
+
+
+def film_plan(data, spans, jobs=20):
+    """Split the 3D scenes into parts of similar work."""
+    cost = data["film"].get("cost", {})
+    todo = []
+    for scene, span in zip(data["scenes"], spans):
+        a, b = frame_range(span)
+        todo.append((scene["visual"]["file"], b - a, cost.get(scene["visual"]["file"], 1)))
+    share, parts, room = sum(n * c for _, n, c in todo) / jobs + 1e-6, [[]], 0
+    room = share
+    for name, n, c in todo:
+        at = 0
+        while at < n:
+            take = min(n - at, max(1, round(room / c)))
+            parts[-1].append([name, at, at + take])
+            at += take
+            room -= take * c
+            if room < c * 0.5 and len(parts) < jobs:
+                parts.append([])
+                room += share
+    return {"fps": FPS, "samples": data["film"]["samples"], "scale": data["film"]["scale"], "parts": [p for p in parts if p],
+            "length": {sc["visual"]["file"]: sp[1] - sp[0] for sc, sp in zip(data["scenes"], spans)}}
 
 
 # ---------- captions ----------
@@ -276,12 +373,28 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     data = json.loads(src.read_text(encoding="utf-8"))
 
-    voice, captions, spans = narrate(data)
+    saved = out / "narration.json"
+    if saved.exists():                                  # made earlier by "plan"
+        keep = json.loads(saved.read_text())
+        captions, spans, voice = keep["captions"], keep["spans"], None
+    else:
+        voice, captions, spans = narrate(data)
     total = spans[-1][1]
     if total > 59:
         raise SystemExit(f"Too long for this format: {total:.1f} s")
-    write_wav(out / "voice.wav", voice)
-    write_wav(out / "music.wav", make_music(total, int(hashlib.sha256(src.stem.encode()).hexdigest()[:8], 16)))
+    if voice is not None:
+        write_wav(out / "voice.wav", voice)
+    if sys.argv[3:] == ["plan"]:
+        saved.write_text(json.dumps({"captions": captions, "spans": spans}))
+        plan = film_plan(data, spans)
+        (out / "plan.json").write_text(json.dumps(plan))
+        return print("PLAN", len(plan["parts"]), "parts", sum(b - a for p in plan["parts"] for _, a, b in p), "frames")
+    if data.get("film"):
+        sys.path.insert(0, str(ROOT / "film"))
+        import score
+        write_wav(out / "music.wav", score.make(spans))
+    else:
+        write_wav(out / "music.wav", make_music(total, int(hashlib.sha256(src.stem.encode()).hexdigest()[:8], 16)))
     write_ass(out / "captions.ass", captions)
 
     credits, visuals = [], []
@@ -289,6 +402,8 @@ def main():
         v = scene["visual"]
         if v["type"] == "compare":
             visuals.append(Compare(v))
+        elif v["type"] == "clip":
+            visuals.append(Clip(out / "clips", v["file"]))
         else:
             img = (commons_image if v["type"] == "commons" else nasa_image)(v, credits)
             if img is None:
@@ -299,7 +414,7 @@ def main():
                 img = img[int(y0 * h):int(y1 * h), int(x0 * w):int(x1 * w)].copy()
             visuals.append(Photo(img, n))
 
-    box, head_rgb, head_a = header(data["channel"])
+    box, head_rgb, head_a = header(data["channel"], data.get("handle", ""), data.get("avatar"))
     video = out / f"{src.stem}.mp4"
     cmd = ["ffmpeg", "-y", "-loglevel", "error",
            "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
@@ -315,12 +430,15 @@ def main():
     (out / "fonts" / "Anton-Regular.ttf").write_bytes(Path(FONT).read_bytes())
     enc = subprocess.Popen(cmd, stdin=subprocess.PIPE, cwd=out)
     scene = 0
-    for i in range(round(total * FPS)):
+    counters = [Counter(sc["counter"]) if sc.get("counter") else None for sc in data["scenes"]]
+    for i in range(frame_range(spans[-1])[1]):
         t = i / FPS
-        while scene < len(spans) - 1 and t >= spans[scene][1]:
+        while scene < len(spans) - 1 and i >= frame_range(spans[scene])[1]:
             scene += 1
         a, b = spans[scene]
         frame = visuals[scene].frame((t - a) / (b - a)).copy()
+        if counters[scene]:
+            counters[scene].draw(frame, (t - a) / (b - a))
         frame[box] = ((frame[box] * (255 - head_a) + head_rgb * head_a) // 255).astype(np.uint8)
         enc.stdin.write(frame.tobytes())
     enc.stdin.close()

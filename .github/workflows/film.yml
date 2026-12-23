@@ -1,0 +1,90 @@
+name: Make 3D Film
+
+# Draws a 3D film from a script on several machines at once, then adds voice, sound and captions. Does not publish.
+on:
+  workflow_dispatch:
+    inputs:
+      script:
+        description: "Script file"
+        required: true
+        default: "scripts/003-antikythera-3d.json"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: film
+
+env:
+  SCRIPT: ${{ inputs.script }}
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      parts: ${{ steps.plan.outputs.parts }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.13", cache: pip}
+      - uses: actions/cache@v6
+        with: {path: models, key: kokoro-v1.0}
+      - run: pip install -q -r requirements.txt
+      - id: plan
+        run: |
+          python make_short.py "$SCRIPT" out plan
+          echo "parts=$(python -c 'import json;print(list(range(len(json.load(open("out/plan.json"))["parts"]))))')" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        with: {name: plan, path: out}
+
+  render:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(needs.plan.outputs.parts) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.13"}
+      - uses: actions/download-artifact@v8
+        with: {name: plan, path: out}
+      - name: Install
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libxkbcommon0 libsm6
+          pip install -q bpy==5.3.1
+      - name: Draw
+        run: python film/render_part.py out/plan.json ${{ matrix.part }} clips | grep -E "FRAME|DONE|Error"
+        shell: bash
+      - uses: actions/upload-artifact@v7
+        with: {name: "clips-${{ matrix.part }}", path: clips, compression-level: 0}
+
+  finish:
+    needs: [plan, render]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.13", cache: pip}
+      - uses: actions/download-artifact@v8
+        with: {name: plan, path: out}
+      - uses: actions/download-artifact@v8
+        with: {pattern: "clips-*", path: out/clips, merge-multiple: true}
+      - name: Install
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          pip install -q -r requirements.txt
+      - name: Put it together
+        run: |
+          python make_short.py "$SCRIPT" out
+          NAME="$(basename "$SCRIPT" .json)"
+          gh release create "$NAME-$GITHUB_RUN_NUMBER" "out/$NAME.mp4" --prerelease \
+            --title "$(head -1 out/upload.txt)" --notes-file out/upload.txt
