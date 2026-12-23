@@ -50,7 +50,7 @@ def youtube_channel():
     found = []
     for org in ask("{ account { organizations { id } } }")["account"]["organizations"]:
         channels = ask("query($o: OrganizationId!) { channels(input: {organizationId: $o}) "
-                       "{ id name displayName service isLocked isQueuePaused timezone } }", o=org["id"])["channels"]
+                       "{ id name displayName avatar service isLocked isQueuePaused timezone } }", o=org["id"])["channels"]
         found += [(org["id"], c) for c in channels if c["service"].lower() == SERVICE]
     if len(found) != 1:
         raise SystemExit(f"PROBLEM: expected one YouTube channel in Buffer, found {len(found)}")
@@ -122,6 +122,10 @@ if __name__ == "__main__":
         print("OK channel:", ch["displayName"] or ch["name"], "| locked:", ch["isLocked"],
               "| paused:", ch["isQueuePaused"], "| timezone:", ch["timezone"])
         status()
+        if "--picture" in os.environ.get("EXTRA", ""):
+            print("NAMES", ch["name"], "|", ch["displayName"])
+            pic = requests.get(ch["avatar"], timeout=30)
+            print("PICTURE", pic.status_code, pic.headers.get("content-type"), base64.b64encode(pic.content).decode())
     elif len(sys.argv) in (5, 6) and sys.argv[1] == "send" and sys.argv[4] in ("private", "public"):
         send(Path(sys.argv[2]), Path(sys.argv[3]), sys.argv[4], sys.argv[5] if len(sys.argv) == 6 else "")
     else:
