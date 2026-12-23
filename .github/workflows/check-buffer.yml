@@ -1,4 +1,4 @@
-name: Check Buffer
+name: Check Buffer  # reads only
 
 on:
   workflow_dispatch:
