@@ -17,6 +17,10 @@ FREE = re.compile(r"^(public domain|pd\b.*|cc0.*|cc by \d\.\d( [a-z]{2,3})?|cc-b
 S, A, O = "STRING", "ARRAY", "OBJECT"
 
 
+BUSY = {}                     # model -> time until which it is skipped
+DEADLINE = time.time() + 20 * 60
+
+
 def log(*a):
     print(*a, file=sys.stderr, flush=True)
 
@@ -35,9 +39,11 @@ def gemini(parts, schema, temperature=0.7):
     for pause in (0, 20, 60, 120):
         time.sleep(pause)
         for model in MODELS:
+            if BUSY.get(model, 0) > time.time() and pause < 60:
+                continue
             try:
                 r = requests.post(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
-                                  headers={"x-goog-api-key": key}, json=body, timeout=180)
+                                  headers={"x-goog-api-key": key}, json=body, timeout=90)
                 if r.status_code == 200:
                     text = "".join(p.get("text", "") for p in r.json()["candidates"][0]["content"]["parts"]
                                    if not p.get("thought"))
@@ -47,6 +53,7 @@ def gemini(parts, schema, temperature=0.7):
                 last = f"{model} {r.status_code}"
             except (requests.RequestException, KeyError, IndexError, ValueError) as e:
                 last = f"{model} {type(e).__name__}"
+            BUSY[model] = time.time() + 240
             log("  busy:", last)
     raise SystemExit(f"PROBLEM: Gemini did not answer ({last}). Try again later.")
 
@@ -131,7 +138,7 @@ SCRIPT = {"type": O, "required": ["title", "description", "tags", "scenes"], "pr
                 "properties": {"label": {"type": S}, "value": {"type": "INTEGER"}}}}}}}}}}}
 
 
-def write(title, surprise, text, problems=(), draft=None):
+def write(title, surprise, text, photos, problems=(), draft=None):
     prompt = f"""Write the narration of a YouTube Short in English, using ONLY facts stated in the article below.
 Topic: {title}. The surprise to build on, if the article supports it: {surprise}
 
@@ -145,7 +152,9 @@ exact numbers and names. Your own wording, never a sentence from the article.
   read aloud, so write "percent", "kilometers", "degrees". Numbers as digits.
 - If historians or scientists are unsure, say so.
 For each scene give "evidence": the exact phrases copied from the article that prove every fact in it (empty only for a
-question), and "picture": what a photo for this scene should show.
+question), and "picture": what a photo for this scene should show. These photos exist, so plan scenes they can honestly
+illustrate, and open with something the best one shows:
+{chr(10).join("  - " + p["name"] + ": " + p["about"][:120] for p in photos)}
 "compare": use for at most one scene, and only when two amounts in the same unit are the point; whole numbers, heading
 naming the unit in at most 26 characters, labels of at most 14 characters. Otherwise null.
 "title": at most 60 characters, true, says the surprising thing. "description": 2 plain sentences.
@@ -229,6 +238,12 @@ def assign(draft, photos):
         "scene": {"type": "INTEGER"}, "picture": {"type": "INTEGER"}}}}, 0.2)
     by_scene = {p["scene"]: p["picture"] for p in picks if 0 <= p["picture"] < len(photos)}
     need = [i for i, sc in enumerate(draft["scenes"]) if not sc.get("compare")]
+    # a scene without its own picture stays on the one before it
+    for i in need:
+        if i not in by_scene:
+            before = [by_scene[j] for j in need if j < i and j in by_scene]
+            if before:
+                by_scene[i] = before[-1]
     if any(i not in by_scene for i in need) or len({by_scene[i] for i in need}) < 4:
         log("  not enough fitting pictures:", by_scene)
         return None
@@ -241,20 +256,20 @@ def main():
     for n in range(3):
         category = CATEGORIES[(start + n) % len(CATEGORIES)]
         log("category:", category)
+        ready = []
         for idea in propose(category, used):
-            log("topic:", idea["article"], "|", idea["surprise"])
             found = article(idea["article"])
-            if not found or found[0] in used:
-                log("  no usable article")
-                continue
-            title, url, text = found
-            photos = pictures(title)
-            if len(photos) < 5:
-                log("  only", len(photos), "free pictures")
-                continue
+            photos = pictures(found[0]) if found and found[0] not in used else []
+            log("topic:", idea["article"], "|", len(photos), "free pictures |", idea["surprise"])
+            if len(photos) >= 4:
+                ready.append((len(photos), idea, found, photos))
+        for _, idea, (title, url, text), photos in sorted(ready, key=lambda x: -min(x[0], 10)):
+            if time.time() > DEADLINE:
+                raise SystemExit("PROBLEM: Gemini is too busy, no script was finished in 20 minutes")
+            log("trying:", title)
             draft, problems = None, []
             for _ in range(3):
-                draft = write(title, idea["surprise"], text, problems, draft)
+                draft = write(title, idea["surprise"], text, photos, problems, draft)
                 problems = check(draft, text)
                 log("  problems:", problems or "none")
                 if not problems:
@@ -264,13 +279,16 @@ def main():
             picks = assign(draft, photos)
             if not picks:
                 continue
-            scenes = []
+            scenes, shown = [], set()
             for i, sc in enumerate(draft["scenes"]):
                 if sc.get("compare"):
                     v = {"type": "compare", "heading": sc["compare"]["heading"].upper(),
                          "bars": [{"label": b["label"].upper(), "value": b["value"]} for b in sc["compare"]["bars"]]}
                 else:
                     v = {"type": "commons", "url": photos[picks[i]]["url"], "credit": photos[picks[i]]["credit"]}
+                    if picks[i] in shown:              # second time: a closer look
+                        v["crop"] = [0.16, 0.16, 0.84, 0.84]
+                    shown.add(picks[i])
                 scenes.append({"say": sc["sentences"], "evidence": sc["evidence"], "visual": v})
             number = max([int(f.name[:3]) for f in SCRIPTS.glob("[0-9][0-9][0-9]-*.json")] or [0]) + 1
             slug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")[:40].strip("-")
