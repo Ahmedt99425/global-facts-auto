@@ -2,7 +2,7 @@
 
 usage: python make_short.py scripts/001-venus.json out
 """
-import hashlib, json, math, re, subprocess, sys, wave
+import hashlib, json, math, re, subprocess, sys, time, wave
 from pathlib import Path
 
 import cv2
@@ -156,6 +156,24 @@ def nasa_image(visual, credits):
     return None
 
 
+def commons_image(visual, credits):
+    """Fetch a picture whose free licence was checked when the script was written."""
+    for pause in (0, 5, 20):
+        time.sleep(pause)
+        try:
+            r = requests.get(visual["url"], timeout=90, headers={
+                "User-Agent": "global-facts-auto/1.0 (https://github.com/Ahmedt99425/global-facts-auto)"})
+            r.raise_for_status()
+            img = cv2.imdecode(np.frombuffer(r.content, np.uint8), cv2.IMREAD_COLOR)
+            if img is not None:
+                credits.append(visual["credit"])
+                print("picture:", visual["credit"], img.shape)
+                return cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
+        except requests.RequestException as e:
+            print("picture attempt failed:", e)
+    return None
+
+
 def backdrop():
     y = np.linspace(0, 1, H)[:, None, None]
     img = (np.array([[[16, 20, 44]]]) * (1 - y) + np.array([[[52, 24, 46]]]) * y)
@@ -272,7 +290,7 @@ def main():
         if v["type"] == "compare":
             visuals.append(Compare(v))
         else:
-            img = nasa_image(v, credits)
+            img = (commons_image if v["type"] == "commons" else nasa_image)(v, credits)
             if img is None:
                 raise SystemExit(f"No picture found for scene {n + 1}: {v}")
             if v.get("crop"):                      # left, top, right, bottom as 0-1

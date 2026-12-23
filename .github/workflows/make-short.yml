@@ -7,9 +7,6 @@ on:
         description: "Script file"
         required: true
         default: "scripts/001-venus.json"
-  push:
-    branches: [main]
-    paths: ["scripts/**", "make_short.py", ".github/workflows/make-short.yml"]
 
 permissions:
   contents: write
