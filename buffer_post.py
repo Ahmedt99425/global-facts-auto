@@ -60,11 +60,11 @@ def youtube_channels():
 
 
 def plain(name):
-    """Name for comparing: same letters in any case, with or without @ and extra spaces."""
+    """Name for comparing: same letters in any case, with or without @ and spaces, so handles work too."""
     text = unicodedata.normalize("NFC", name or "").strip().lstrip("@")
     for a, b in (("\u0130", "i"), ("I", "i"), ("\u0131", "i")):       # Turkish dotted and dotless i
         text = text.replace(a, b)
-    return " ".join(text.casefold().split())
+    return "".join(text.casefold().split())
 
 
 def youtube_channel(wanted):
