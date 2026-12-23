@@ -1,0 +1,45 @@
+name: Send to YouTube
+
+# Only runs when someone starts it.
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "Release tag, e.g. 001-venus-2"
+        required: true
+      privacy:
+        description: "Who can see it"
+        type: choice
+        options: [private, public]
+        default: private
+      time:
+        description: "UTC time like 2026-12-24T16:00:00Z (empty = now)"
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: send-to-youtube
+
+jobs:
+  send:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE: ${{ inputs.release }}
+      PRIVACY: ${{ inputs.privacy }}
+      DUE: ${{ inputs.time }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: pip install -q requests==2.34.2 --break-system-packages
+      - name: Get the finished video
+        run: |
+          mkdir out
+          gh release download "$RELEASE" -p "*.mp4" -D out
+          gh release view "$RELEASE" --json body --jq .body > notes.txt
+      - name: Send
+        env:
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+        run: python3 buffer_post.py send "$(ls out/*.mp4 | head -1)" notes.txt "$PRIVACY" ${DUE:+"$DUE"}
