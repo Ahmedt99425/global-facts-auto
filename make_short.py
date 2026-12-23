@@ -54,6 +54,9 @@ def caption_groups(sentence, start, length):
             cur = []
     if cur:
         groups.append(cur)
+    for a, b in zip(groups, groups[1:]):       # no lonely last word: "a year." not "year."
+        if len(b) == 1 and len(a) == 3 and words[a[-1]][-1] not in ",:;":
+            b.insert(0, a.pop())
     total, t, out = sum(cost), start, []
     for g in groups:
         d = length * sum(cost[i] for i in g) / total
@@ -272,6 +275,10 @@ def main():
             img = nasa_image(v, credits)
             if img is None:
                 raise SystemExit(f"No picture found for scene {n + 1}: {v}")
+            if v.get("crop"):                      # left, top, right, bottom as 0-1
+                h, w = img.shape[:2]
+                x0, y0, x1, y1 = v["crop"]
+                img = img[int(y0 * h):int(y1 * h), int(x0 * w):int(x1 * w)].copy()
             visuals.append(Photo(img, n))
 
     box, head_rgb, head_a = header(data["channel"])
