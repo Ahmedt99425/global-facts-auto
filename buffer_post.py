@@ -104,11 +104,24 @@ def send(video, notes, privacy, due):
     print(f"SENT to {ch['displayName'] or ch['name']}: {title} | {privacy} | {due or 'now'}")
 
 
+def status():
+    """Shows how the latest posts ended up."""
+    org, ch = youtube_channel()
+    data = ask("query($i: PostsInput!) { posts(first: 5, input: $i) { edges { node "
+               "{ status dueAt sentAt externalLink error { message } } } } }",
+               i={"organizationId": org, "filter": {"channelIds": [ch["id"]]}})
+    for e in data["posts"]["edges"]:
+        n = e["node"]
+        print("POST", n["status"], "| due", n["dueAt"], "| sent", n["sentAt"],
+              "| error:", (n["error"] or {}).get("message"), "| link:", "yes" if n["externalLink"] else "no")
+
+
 if __name__ == "__main__":
     if sys.argv[1:] == ["check"]:
         _, ch = youtube_channel()
         print("OK channel:", ch["displayName"] or ch["name"], "| locked:", ch["isLocked"],
               "| paused:", ch["isQueuePaused"], "| timezone:", ch["timezone"])
+        status()
     elif len(sys.argv) in (5, 6) and sys.argv[1] == "send" and sys.argv[4] in ("private", "public"):
         send(Path(sys.argv[2]), Path(sys.argv[3]), sys.argv[4], sys.argv[5] if len(sys.argv) == 6 else "")
     else:
