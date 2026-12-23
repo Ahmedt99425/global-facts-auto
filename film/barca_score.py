@@ -233,4 +233,8 @@ def make(spans, seed=5):
     out = out[:n]
     out *= np.minimum(1, (n - np.arange(n)) / (0.30 * SR))
     out = np.tanh(out * 1.15)
-    return (out / max(1e-6, np.abs(out).max()) * 0.8).astype(np.float32)
+    out *= 0.8 / max(1e-6, np.abs(out).max())
+    level = {1: 0.56, 3: 0.40, 5: 0.66, 6: 0.50, 9: 0.48}           # the voice stays clearly in front
+    g = np.concatenate([np.full(int(round(b * SR)) - int(round(a * SR)), level.get(k, 0.62)) for k, (a, b) in enumerate(spans, 1)])
+    g = np.interp(np.arange(n), np.arange(len(g))[::1200], np.convolve(np.pad(g[::1200], 2, "edge"), np.ones(5) / 5, "valid"))
+    return (out * g).astype(np.float32)
