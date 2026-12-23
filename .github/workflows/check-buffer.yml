@@ -1,0 +1,22 @@
+name: Check Buffer
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["buffer_post.py", ".github/workflows/check-buffer.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: pip install -q requests==2.34.2 --break-system-packages
+      - name: Read the connected channel (posts nothing)
+        env:
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+        run: python3 buffer_post.py check
