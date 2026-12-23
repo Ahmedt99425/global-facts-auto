@@ -1,0 +1,52 @@
+name: Make Short
+
+on:
+  workflow_dispatch:
+    inputs:
+      script:
+        description: "Script file"
+        required: true
+        default: "scripts/001-venus.json"
+  push:
+    branches: [main]
+    paths: ["scripts/**", "make_short.py", ".github/workflows/make-short.yml"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: make-short
+
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      SCRIPT: ${{ inputs.script }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - uses: actions/cache@v6
+        with:
+          path: models
+          key: kokoro-v1.0
+      - name: Install
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          pip install -q -r requirements.txt
+      - name: Make the video
+        run: |
+          # after a push, take the newest script
+          SCRIPT="${SCRIPT:-$(ls scripts/*.json | sort | tail -1)}"
+          echo "NAME=$(basename "$SCRIPT" .json)" >> "$GITHUB_ENV"
+          python make_short.py "$SCRIPT" out
+      - name: Put the video on the Releases page
+        run: |
+          TITLE="$(head -1 out/upload.txt)"
+          gh release create "$NAME-$GITHUB_RUN_NUMBER" "out/$NAME.mp4" \
+            --prerelease --title "$TITLE" --notes-file out/upload.txt

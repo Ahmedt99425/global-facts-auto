@@ -1,0 +1,24 @@
+{
+  "title": "On Venus, a Day Is Longer Than a Year",
+  "description": "Venus needs about 243 Earth days to spin once, but only about 225 to circle the Sun. It also spins backwards.\n\nNote: \"day\" here means one full spin. From one sunrise to the next, Venus takes about 117 Earth days.\n\nNarration: AI voice.",
+  "tags": ["venus", "space facts", "astronomy", "planets", "science", "shorts"],
+  "sources": ["https://science.nasa.gov/venus/venus-facts/"],
+  "channel": "SCARS TO SPARKS",
+  "voice": "am_michael",
+  "speed": 1.0,
+  "scenes": [
+    {"say": ["On Venus, a day lasts longer than a year."],
+     "visual": {"type": "nasa", "id": "PIA00104", "query": "Venus Magellan global view"}},
+    {"say": ["Venus circles the Sun in about 225 Earth days.", "But to spin around just once, it needs about 243."],
+     "visual": {"type": "compare", "heading": "VENUS, IN EARTH DAYS",
+                "bars": [{"label": "ONE YEAR", "value": 225}, {"label": "ONE SPIN", "value": 243}]}},
+    {"say": ["So the planet finishes its year before it finishes a single turn."],
+     "visual": {"type": "nasa", "id": "PIA23791", "query": "Venus Mariner 10 clouds"}},
+    {"say": ["It also spins backwards.", "From the ground, the Sun would rise in the west."],
+     "visual": {"type": "nasa", "id": "PIA00159", "query": "Venus Magellan surface radar"}},
+    {"say": ["But you would never see it.", "Thick clouds hide the sky, and the ground is hot enough to melt lead."],
+     "visual": {"type": "nasa", "id": "PIA00106", "query": "Venus Maat Mons perspective"}},
+    {"say": ["So which would you choose: one endless day, or one very short year?"],
+     "visual": {"type": "nasa", "id": "PIA00271", "query": "Venus global view"}}
+  ]
+}
