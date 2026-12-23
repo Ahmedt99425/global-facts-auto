@@ -1,8 +1,9 @@
 """Talks to Buffer. The key comes from the BUFFER_API_KEY secret and is never printed.
 
 usage: python buffer_post.py check      # reads the connected channels, posts nothing
-       python buffer_post.py send CHANNEL VIDEO NOTES private|public [TIME]   # TIME like 2026-12-24T16:00:00Z
+       python buffer_post.py send CHANNEL VIDEO NOTES test|private|public [TIME]   # TIME like 2026-12-24T16:00:00Z
 CHANNEL is the full name of the YouTube channel; nothing is sent unless exactly one connected channel has it.
+test checks the channel, video, title and text, and sends nothing.
 """
 import base64, os, sys, time, unicodedata
 from pathlib import Path
@@ -111,6 +112,10 @@ def read_notes(path):
 def send(channel, video, notes, privacy, due):
     org, ch = youtube_channel(channel)
     title, text = read_notes(notes)
+    if privacy == "test":
+        print(f"TEST ok, nothing sent: {ch['displayName'] or ch['name']} | {title} | {len(text)} characters | "
+              f"{video.stat().st_size / 1e6:.1f} MB | {due or 'now'}")
+        return
     post = {"channelId": ch["id"], "text": text, "schedulingType": "automatic", "needsApproval": False,
             "assets": [{"video": {"id": upload(video, org)}}],
             "metadata": {"youtube": {"title": title, "categoryId": "28", "privacy": privacy, "madeForKids": False,
@@ -140,7 +145,7 @@ if __name__ == "__main__":
             print("OK channel:", ch["displayName"] or ch["name"], "| locked:", ch["isLocked"],
                   "| paused:", ch["isQueuePaused"], "| timezone:", ch["timezone"])
             status(org, ch)
-    elif len(sys.argv) in (6, 7) and sys.argv[1] == "send" and sys.argv[5] in ("private", "public"):
+    elif len(sys.argv) in (6, 7) and sys.argv[1] == "send" and sys.argv[5] in ("test", "private", "public"):
         send(sys.argv[2], Path(sys.argv[3]), Path(sys.argv[4]), sys.argv[5], sys.argv[6] if len(sys.argv) == 7 else "")
     else:
         raise SystemExit(__doc__)

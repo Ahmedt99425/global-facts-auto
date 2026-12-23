@@ -11,10 +11,10 @@ on:
         description: "Release tag, e.g. 001-venus-2"
         required: true
       privacy:
-        description: "Who can see it"
+        description: "Who can see it (test = check only, send nothing)"
         type: choice
-        options: [private, public]
-        default: private
+        options: [test, private, public]
+        default: test
       time:
         description: "UTC time like 2026-12-24T16:00:00Z (empty = now)"
         required: false
