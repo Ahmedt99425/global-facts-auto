@@ -94,7 +94,8 @@ def send(video, notes, privacy, due):
     title, text = read_notes(notes)
     post = {"channelId": ch["id"], "text": text, "schedulingType": "automatic", "needsApproval": False,
             "assets": [{"video": {"id": upload(video, org)}}],
-            "metadata": {"youtube": {"title": title, "categoryId": "28", "privacy": privacy, "madeForKids": False}}}
+            "metadata": {"youtube": {"title": title, "categoryId": "28", "privacy": privacy, "madeForKids": False,
+                                     "type": "short"}}}
     post.update({"mode": "customScheduled", "dueAt": due} if due else {"mode": "shareNow"})
     result = ask("mutation($i: CreatePostInput!) { createPost(input: $i) { __typename "
                  "... on PostActionSuccess { post { id } } ... on MutationError { message } } }", i=post)["createPost"]

@@ -6,7 +6,9 @@ Senaryo dosyasından dikey (9:16) İngilizce YouTube Shorts videosu üretir.
 2. **Actions → Make Short** videoyu üretir.
 3. Hazır video **Releases** sayfasında `.mp4` olarak çıkar.
 
-Şu an YouTube'a hiçbir şey yüklemez ve kendiliğinden çalışmaz.
+4. **Actions → Send to YouTube** seçilen videoyu Buffer üzerinden kanala gönderir. Yalnızca elle başlatılır.
+
+Henüz kendiliğinden çalışan bir zamanlama yok.
 
 | Parça | Kullanılan |
 | --- | --- |
