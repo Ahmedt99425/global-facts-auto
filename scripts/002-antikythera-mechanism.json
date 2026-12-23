@@ -1,0 +1,106 @@
+{
+  "topic": "Antikythera mechanism",
+  "category": "history",
+  "title": "Ancient Greek device predicted eclipses",
+  "description": "This 2,000-year-old bronze machine tracked astronomical cycles. It featured complex gears that vanished from history for over a millennium.\n\nNarration: AI voice.",
+  "tags": [
+    "Antikythera",
+    "Ancient Greece",
+    "Astronomy",
+    "Analog Computer",
+    "Gears",
+    "History"
+  ],
+  "sources": [
+    "https://en.wikipedia.org/wiki/Antikythera_mechanism"
+  ],
+  "channel": "SCARS TO SPARKS",
+  "voice": "am_michael",
+  "speed": 1.0,
+  "scenes": [
+    {
+      "say": [
+        "This 2,000-year-old bronze device could predict astronomical positions and eclipses."
+      ],
+      "evidence": [
+        "It could be used to predict astronomical positions and eclipses decades in advance."
+      ],
+      "visual": {
+        "type": "commons",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/d/da/Mechanism_of_Antikythera_-_Kotsanas_version_-_front_side.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=original",
+        "credit": "Mechanism of Antikythera - Kotsanas version - front side - Denexeitelos, CC BY 4.0, Wikimedia Commons"
+      }
+    },
+    {
+      "say": [
+        "Divers found the wreck off the Greek island Antikythera in 1901.",
+        "It was essentially an ancient analogue computer built from bronze."
+      ],
+      "evidence": [
+        "The artefact was among wreckage retrieved from a shipwreck off the coast of the Greek island Antikythera in 1901.",
+        "It is the oldest known example of an analogue computer."
+      ],
+      "visual": {
+        "type": "commons",
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/79/The_Antikythera_Mechanism_%283209887483%29.jpg/1920px-The_Antikythera_Mechanism_%283209887483%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "credit": "The Antikythera Mechanism (3209887483) - Tilemahos Efthimiadis from Athens, Greece, CC BY 2.0, Wikimedia Commons"
+      }
+    },
+    {
+      "say": [
+        "The device contained at least 30 meshing bronze gears.",
+        "These gears calculated the movements of the Sun and Moon."
+      ],
+      "evidence": [
+        "these scans suggest that the mechanism had 35 meshing bronze gears",
+        "enabling it to follow the movements of the Moon and the Sun"
+      ],
+      "visual": {
+        "type": "commons",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/6/66/NAMA_Machine_d%27Anticyth%C3%A8re_1.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "credit": "NAMA Machine d'Anticythère 1 - No machine-readable author provided. Marsyas assumed (based , CC BY 2.5, Wikimedia Commons"
+      }
+    },
+    {
+      "say": [
+        "Experts note its complexity was not seen again until the 14th century.",
+        "The device shows mechanical skills once thought impossible for that era."
+      ],
+      "evidence": [
+        "Machines with similar complexity did not appear again until the 14th century in western Europe."
+      ],
+      "visual": {
+        "type": "commons",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/4/46/Clock_Tower_from_Su_Song%27s_Book_desmear.JPG?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=original",
+        "credit": "Clock Tower from Su Song's Book desmear - Su Song, Public domain, Wikimedia Commons"
+      }
+    },
+    {
+      "say": [
+        "The machine even tracked the four-year cycle of ancient athletic games.",
+        "Its pointer is the only one that moves anticlockwise."
+      ],
+      "evidence": [
+        "It could also be used to track the four-year cycle of athletic games",
+        "Its pointer is the only one on the instrument that moves anticlockwise"
+      ],
+      "visual": {
+        "type": "commons",
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4b/The_Antikythera_Mechanism_%283471987204%29.jpg/1920px-The_Antikythera_Mechanism_%283471987204%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "credit": "The Antikythera Mechanism (3471987204) - Tilemahos Efthimiadis from Athens, Greece, CC BY 2.0, Wikimedia Commons"
+      }
+    },
+    {
+      "say": [
+        "Historians are still unsure if it modeled the five known planets.",
+        "Could this be the first mechanical calculator in human history?"
+      ],
+      "evidence": [],
+      "visual": {
+        "type": "commons",
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/76/Antikythera_model_front_panel_Mogi_Vicentini_2007.JPG/1920px-Antikythera_model_front_panel_Mogi_Vicentini_2007.JPG?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "credit": "Antikythera model front panel Mogi Vicentini 2007 - Mogi Vicentini, CC BY 2.5, Wikimedia Commons"
+      }
+    }
+  ]
+}
