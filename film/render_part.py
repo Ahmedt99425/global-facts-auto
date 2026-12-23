@@ -1,10 +1,10 @@
 """usage: python film/render_part.py plan.json PART OUTDIR   - draws one part of the film and stores it as small video files"""
-import json, subprocess, sys, tempfile
+import importlib, json, subprocess, sys, tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 plan, part, out = json.loads(Path(sys.argv[1]).read_text()), int(sys.argv[2]), Path(sys.argv[3])
-import antikythera as film
+film = importlib.import_module(plan.get("module", "antikythera"))
 
 film.OPT.update(samples=plan["samples"], scale=plan["scale"])
 out.mkdir(parents=True, exist_ok=True)

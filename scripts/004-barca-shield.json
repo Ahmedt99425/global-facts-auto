@@ -1,0 +1,33 @@
+{
+  "topic": "The bronze shield of Barca (3D)",
+  "category": "history",
+  "title": "How a Shield Caught an Army Underground",
+  "description": "About 2,500 years ago a Persian army besieged Barca, a Greek city in what is now Libya, and dug tunnels toward its walls. A metalworker found them with a bronze shield.\n\nThe story comes from the Greek historian Herodotus (Histories 4.200-201). He wrote it down some decades after the siege, and no other full account survives. He does not name the metalworker or say how deep the tunnels were. The pictures are a 3D reconstruction, not original footage: faces, clothes, buildings and the emblem on the shield are our own interpretation, and the glowing waves only show how sound travels through the ground.\n\nNarration: AI voice.",
+  "tags": ["ancient history", "herodotus", "siege", "bronze shield", "persian empire", "ancient greece", "tunnel warfare", "history"],
+  "sources": [
+    "Herodotus, Histories 4.200-201 (Macaulay), sacred-texts.com/cla/hh/hh4200.htm",
+    "Herodotus, Histories 4.200-201 (Godley), cts.perseids.org",
+    "Listening underground with a geophone, nzhistory.govt.nz/media/photo/listening-underground-geophone"
+  ],
+  "channel": "SCARS TO SPARKS HISTORY",
+  "voice": "am_michael",
+  "speed": 1.0,
+  "scenes": [
+    {"say": ["A bronze shield once caught an army digging underground."], "visual": {"type": "clip", "file": "s1"}},
+    {"say": ["About 2,500 years ago, the Persians surrounded Barca, a city in today's Libya."], "visual": {"type": "clip", "file": "s2"}},
+    {"say": ["For nine months they attacked, while secret tunnels crept toward the walls."], "visual": {"type": "clip", "file": "s3"},
+     "counter": {"from": 1, "to": 9, "label": "MONTHS", "start": 0.04, "end": 0.70, "y": 320}},
+    {"say": ["Then a metalworker took a bronze shield, and touched it to the ground, spot after spot."], "visual": {"type": "clip", "file": "s4"}},
+    {"say": ["Silence.", "Silence.", "Then, right above the diggers, the bronze rang."], "visual": {"type": "clip", "file": "s5"}},
+    {"say": ["The defenders dug a tunnel of their own, and stopped them."], "visual": {"type": "clip", "file": "s6"}},
+    {"say": ["So the Persians tried a trick.", "At night, they hid a trench under weak planks and soil."], "visual": {"type": "clip", "file": "s7"}},
+    {"say": ["Standing on it, they swore to keep the peace, as long as this ground stayed as it was."], "visual": {"type": "clip", "file": "s8"}},
+    {"say": ["The city opened its gates.", "The Persians broke the planks, and rushed in."], "visual": {"type": "clip", "file": "s9"}},
+    {"say": ["In World War One, soldiers still listened to the ground to find enemy tunnels."], "visual": {"type": "clip", "file": "s10"}},
+    {"say": ["As Herodotus tells it, a shield saved the city, and a promise lost it."], "visual": {"type": "clip", "file": "s11"}}
+  ],
+  "handle": "@ScarsToSparksHistory",
+  "avatar": "assets/avatar.jpg",
+  "film": {"module": "barca", "score": "barca_score", "samples": 14, "scale": 75,
+           "cost": {"s1": 4.5, "s2": 5, "s3": 5.2, "s4": 6.7, "s5": 5, "s6": 6.5, "s7": 5, "s8": 5.8, "s9": 8, "s10": 5.8, "s11": 5.5}}
+}

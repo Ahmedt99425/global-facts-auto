@@ -342,7 +342,8 @@ def film_plan(data, spans, jobs=20):
             if room < c * 0.5 and len(parts) < jobs:
                 parts.append([])
                 room += share
-    return {"fps": FPS, "samples": data["film"]["samples"], "scale": data["film"]["scale"], "parts": [p for p in parts if p],
+    return {"fps": FPS, "samples": data["film"]["samples"], "scale": data["film"]["scale"],
+            "module": data["film"].get("module", "antikythera"), "parts": [p for p in parts if p],
             "length": {sc["visual"]["file"]: sp[1] - sp[0] for sc, sp in zip(data["scenes"], spans)}}
 
 
@@ -391,7 +392,8 @@ def main():
         return print("PLAN", len(plan["parts"]), "parts", sum(b - a for p in plan["parts"] for _, a, b in p), "frames")
     if data.get("film"):
         sys.path.insert(0, str(ROOT / "film"))
-        import score
+        import importlib
+        score = importlib.import_module(data["film"].get("score", "score"))
         write_wav(out / "music.wav", score.make(spans))
     else:
         write_wav(out / "music.wav", make_music(total, int(hashlib.sha256(src.stem.encode()).hexdigest()[:8], 16)))
