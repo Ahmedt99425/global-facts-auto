@@ -1,8 +1,8 @@
 {
   "topic": "Antikythera mechanism",
   "category": "history",
-  "title": "Ancient Greek device predicted eclipses",
-  "description": "This 2,000-year-old bronze machine tracked astronomical cycles. It featured complex gears that vanished from history for over a millennium.\n\nNarration: AI voice.",
+  "title": "A 2,000-Year-Old Machine That Predicted Eclipses",
+  "description": "The Antikythera mechanism, pulled from a Greek shipwreck in 1901, is the oldest known analogue computer.\n\nNarration: AI voice.",
   "tags": [
     "Antikythera",
     "Ancient Greece",
@@ -20,7 +20,7 @@
   "scenes": [
     {
       "say": [
-        "This 2,000-year-old bronze device could predict astronomical positions and eclipses."
+        "This 2,000-year-old machine could predict eclipses decades in advance."
       ],
       "evidence": [
         "It could be used to predict astronomical positions and eclipses decades in advance."
@@ -33,8 +33,8 @@
     },
     {
       "say": [
-        "Divers found the wreck off the Greek island Antikythera in 1901.",
-        "It was essentially an ancient analogue computer built from bronze."
+        "It was pulled from a shipwreck off the Greek island of Antikythera in 1901.",
+        "Today it is the oldest known analogue computer."
       ],
       "evidence": [
         "The artefact was among wreckage retrieved from a shipwreck off the coast of the Greek island Antikythera in 1901.",
@@ -63,22 +63,27 @@
     },
     {
       "say": [
-        "Experts note its complexity was not seen again until the 14th century.",
-        "The device shows mechanical skills once thought impossible for that era."
+        "In western Europe, nothing this complex is known again until the 14th century."
       ],
       "evidence": [
         "Machines with similar complexity did not appear again until the 14th century in western Europe."
       ],
       "visual": {
         "type": "commons",
-        "url": "https://upload.wikimedia.org/wikipedia/commons/4/46/Clock_Tower_from_Su_Song%27s_Book_desmear.JPG?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=original",
-        "credit": "Clock Tower from Su Song's Book desmear - Su Song, Public domain, Wikimedia Commons"
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/79/The_Antikythera_Mechanism_%283209887483%29.jpg/1920px-The_Antikythera_Mechanism_%283209887483%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "credit": "The Antikythera Mechanism (3209887483) - Tilemahos Efthimiadis from Athens, Greece, CC BY 2.0, Wikimedia Commons",
+        "crop": [
+          0.16,
+          0.16,
+          0.84,
+          0.84
+        ]
       }
     },
     {
       "say": [
-        "The machine even tracked the four-year cycle of ancient athletic games.",
-        "Its pointer is the only one that moves anticlockwise."
+        "It even tracked the four-year cycle of the ancient games.",
+        "And that one pointer turned the other way, anticlockwise."
       ],
       "evidence": [
         "It could also be used to track the four-year cycle of athletic games",
@@ -92,8 +97,8 @@
     },
     {
       "say": [
-        "Historians are still unsure if it modeled the five known planets.",
-        "Could this be the first mechanical calculator in human history?"
+        "Researchers still debate whether it also showed the planets.",
+        "So what else is still lying on the sea floor?"
       ],
       "evidence": [],
       "visual": {

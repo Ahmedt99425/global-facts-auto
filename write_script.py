@@ -10,7 +10,8 @@ import requests
 ROOT = Path(__file__).resolve().parent
 SCRIPTS = ROOT / "scripts"
 UA = {"User-Agent": "global-facts-auto/1.0 (https://github.com/Ahmedt99425/global-facts-auto)"}
-MODELS = ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]
+MODELS = ["gemini-3.8-flash", "gemini-3.7-flash", "gemini-3.6-flash", "gemini-3.5-flash", "gemini-3-flash-preview"]
+SMALL = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]    # topic ideas only: they miss mistakes when checking
 CATEGORIES = ["space", "history", "strange places", "science", "unbelievable true stories", "mysterious events",
               "animals and nature", "inventions and engineering"]
 FREE = re.compile(r"^(public domain|pd\b.*|cc0.*|cc by \d\.\d( [a-z]{2,3})?|cc-by-\d\.\d)$", re.I)
@@ -26,7 +27,7 @@ def log(*a):
 
 
 # ---------- Gemini ----------
-def gemini(parts, schema, temperature=0.7):
+def gemini(parts, schema, temperature=0.7, models=MODELS):
     key = os.environ.get("GEMINI_API_KEY", "").strip()
     if not key:
         raise SystemExit("PROBLEM: the GEMINI_API_KEY secret is missing")
@@ -36,9 +37,9 @@ def gemini(parts, schema, temperature=0.7):
             "generationConfig": {"temperature": temperature, "responseMimeType": "application/json",
                                  "responseSchema": schema}}
     last = ""
-    for pause in (0, 20, 60, 120):
+    for pause in (0, 20, 60, 120, 240):
         time.sleep(pause)
-        for model in MODELS:
+        for model in models:
             if BUSY.get(model, 0) > time.time() and pause < 60:
                 continue
             try:
@@ -124,7 +125,7 @@ Not allowed: living people, politics of the last 60 years, religion disputes, me
 suicide, conspiracy claims, anything the article itself calls a hoax or unproven unless that is the story.
 Already used, do not repeat or come close: {'; '.join(used[-200:])}""",
         {"type": A, "items": {"type": O, "properties": {"article": {"type": S}, "surprise": {"type": S}},
-                              "required": ["article", "surprise"]}}, 1.1)
+                              "required": ["article", "surprise"]}}, 1.1, SMALL + MODELS)
 
 
 SCRIPT = {"type": O, "required": ["title", "description", "tags", "scenes"], "properties": {
@@ -201,7 +202,8 @@ def check(draft, text):
     claims += [json.dumps(sc["compare"]) for sc in draft["scenes"] if sc.get("compare")]
     verdict = gemini(
         "You are a strict fact checker. For each numbered line decide whether the article fully supports it, including "
-        "numbers, dates, cause and effect, superlatives and what is left out in a misleading way. A plain question to the "
+        "numbers, dates, who did it, places and limits (such as 'in western Europe'), cause and effect, superlatives and what "
+        "is left out in a misleading way. A plain question to the "
         "viewer is fine. Judge only by the article.\n\n" + "\n".join(f"{i}. {c}" for i, c in enumerate(claims)) +
         f"\n\nARTICLE\n{text}",
         {"type": A, "items": {"type": O, "required": ["line", "supported", "reason"], "properties": {
@@ -217,7 +219,7 @@ def assign(draft, photos):
     parts = [{"text": "Scenes of a short video:\n" + "\n".join(
         f"{i}. {' '.join(sc['sentences'])} (wanted: {sc['picture']})" for i, sc in enumerate(draft["scenes"])) +
         "\n\nPictures follow. For every scene choose the picture that honestly fits the words. Never pick a picture that "
-        "would make the viewer believe something false (another place, person, animal or event). Skip logos, documents, "
+        "would make the viewer believe something false (another place, person, animal, object, culture, century or event). Skip logos, documents, "
         "diagrams full of text, watermarks, collages and anything disturbing. Use each picture once if possible, never "
         "more than twice, never in neighbouring scenes. The first scene needs the most striking picture. "
         "Use -1 when nothing fits."}]
