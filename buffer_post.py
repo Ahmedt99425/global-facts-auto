@@ -1,9 +1,10 @@
 """Talks to Buffer. The key comes from the BUFFER_API_KEY secret and is never printed.
 
 usage: python buffer_post.py check      # reads the connected channels, posts nothing
-       python buffer_post.py send VIDEO NOTES private|public [TIME]   # TIME like 2026-12-24T16:00:00Z
+       python buffer_post.py send CHANNEL VIDEO NOTES private|public [TIME]   # TIME like 2026-12-24T16:00:00Z
+CHANNEL is the full name of the YouTube channel; nothing is sent unless exactly one connected channel has it.
 """
-import base64, os, sys, time
+import base64, os, sys, time, unicodedata
 from pathlib import Path
 
 import requests
@@ -45,16 +46,34 @@ def ask(query, **variables):
     return body["data"]
 
 
-def youtube_channel():
-    """The one connected YouTube channel: (organisation id, channel)."""
+def youtube_channels():
+    """All connected YouTube channels: [(organisation id, channel)]."""
     found = []
     for org in ask("{ account { organizations { id } } }")["account"]["organizations"]:
         channels = ask("query($o: OrganizationId!) { channels(input: {organizationId: $o}) "
                        "{ id name displayName avatar service isLocked isQueuePaused timezone } }", o=org["id"])["channels"]
         found += [(org["id"], c) for c in channels if c["service"].lower() == SERVICE]
-    if len(found) != 1:
-        raise SystemExit(f"PROBLEM: expected one YouTube channel in Buffer, found {len(found)}")
-    return found[0]
+    if not found:
+        raise SystemExit("PROBLEM: no YouTube channel is connected to Buffer")
+    return found
+
+
+def plain(name):
+    """Name for comparing: same letters in any case, with or without @ and extra spaces."""
+    text = unicodedata.normalize("NFC", name or "").strip().lstrip("@")
+    for a, b in (("\u0130", "i"), ("I", "i"), ("\u0131", "i")):       # Turkish dotted and dotless i
+        text = text.replace(a, b)
+    return " ".join(text.casefold().split())
+
+
+def youtube_channel(wanted):
+    """The one channel with this name; stops when none or several fit, so a video cannot go to the wrong place."""
+    channels = youtube_channels()
+    fits = [(o, c) for o, c in channels if plain(wanted) and plain(wanted) in (plain(c["name"]), plain(c["displayName"]))]
+    if len(fits) != 1:
+        names = ", ".join(c["displayName"] or c["name"] for _, c in channels)
+        raise SystemExit(f"PROBLEM: {len(fits)} channels are called '{wanted}'. Connected: {names}")
+    return fits[0]
 
 
 def upload(path, org):
@@ -89,8 +108,8 @@ def read_notes(path):
     return title.strip()[:100], f"{body}\n\n{hashtags}"[:4900]
 
 
-def send(video, notes, privacy, due):
-    org, ch = youtube_channel()
+def send(channel, video, notes, privacy, due):
+    org, ch = youtube_channel(channel)
     title, text = read_notes(notes)
     post = {"channelId": ch["id"], "text": text, "schedulingType": "automatic", "needsApproval": False,
             "assets": [{"video": {"id": upload(video, org)}}],
@@ -104,9 +123,8 @@ def send(video, notes, privacy, due):
     print(f"SENT to {ch['displayName'] or ch['name']}: {title} | {privacy} | {due or 'now'}")
 
 
-def status():
+def status(org, ch):
     """Shows how the latest posts ended up."""
-    org, ch = youtube_channel()
     data = ask("query($i: PostsInput!) { posts(first: 5, input: $i) { edges { node "
                "{ status dueAt sentAt externalLink error { message } } } } }",
                i={"organizationId": org, "filter": {"channelIds": [ch["id"]]}})
@@ -118,15 +136,11 @@ def status():
 
 if __name__ == "__main__":
     if sys.argv[1:] == ["check"]:
-        _, ch = youtube_channel()
-        print("OK channel:", ch["displayName"] or ch["name"], "| locked:", ch["isLocked"],
-              "| paused:", ch["isQueuePaused"], "| timezone:", ch["timezone"])
-        status()
-        if "--picture" in os.environ.get("EXTRA", ""):
-            print("NAMES", ch["name"], "|", ch["displayName"])
-            pic = requests.get(ch["avatar"], timeout=30)
-            print("PICTURE", pic.status_code, pic.headers.get("content-type"), base64.b64encode(pic.content).decode())
-    elif len(sys.argv) in (5, 6) and sys.argv[1] == "send" and sys.argv[4] in ("private", "public"):
-        send(Path(sys.argv[2]), Path(sys.argv[3]), sys.argv[4], sys.argv[5] if len(sys.argv) == 6 else "")
+        for org, ch in youtube_channels():
+            print("OK channel:", ch["displayName"] or ch["name"], "| locked:", ch["isLocked"],
+                  "| paused:", ch["isQueuePaused"], "| timezone:", ch["timezone"])
+            status(org, ch)
+    elif len(sys.argv) in (6, 7) and sys.argv[1] == "send" and sys.argv[5] in ("private", "public"):
+        send(sys.argv[2], Path(sys.argv[3]), Path(sys.argv[4]), sys.argv[5], sys.argv[6] if len(sys.argv) == 7 else "")
     else:
         raise SystemExit(__doc__)

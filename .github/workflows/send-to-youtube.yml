@@ -4,6 +4,9 @@ name: Send to YouTube
 on:
   workflow_dispatch:
     inputs:
+      channel:
+        description: "Full name of the YouTube channel, e.g. Scars To Sparks History"
+        required: true
       release:
         description: "Release tag, e.g. 001-venus-2"
         required: true
@@ -28,6 +31,7 @@ jobs:
     timeout-minutes: 15
     env:
       GH_TOKEN: ${{ github.token }}
+      CHANNEL: ${{ inputs.channel }}
       RELEASE: ${{ inputs.release }}
       PRIVACY: ${{ inputs.privacy }}
       DUE: ${{ inputs.time }}
@@ -42,4 +46,4 @@ jobs:
       - name: Send
         env:
           BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
-        run: python3 buffer_post.py send "$(ls out/*.mp4 | head -1)" notes.txt "$PRIVACY" ${DUE:+"$DUE"}
+        run: python3 buffer_post.py send "$CHANNEL" "$(ls out/*.mp4 | head -1)" notes.txt "$PRIVACY" ${DUE:+"$DUE"}
