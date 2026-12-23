@@ -1,0 +1,43 @@
+name: Finish 3D Film
+
+# Puts an already drawn film together again: new sound, captions or titles, without drawing anything.
+on:
+  workflow_dispatch:
+    inputs:
+      script:
+        required: true
+        default: "scripts/003-antikythera-3d.json"
+      run:
+        description: "Run number (id) of Make 3D Film that holds the pictures"
+        required: true
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  finish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SCRIPT: ${{ inputs.script }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.13", cache: pip}
+      - uses: actions/download-artifact@v8
+        with: {name: plan, path: out, run-id: "${{ inputs.run }}", github-token: "${{ github.token }}"}
+      - uses: actions/download-artifact@v8
+        with: {pattern: "clips-*", path: out/clips, merge-multiple: true, run-id: "${{ inputs.run }}", github-token: "${{ github.token }}"}
+      - name: Install
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          pip install -q -r requirements.txt
+      - name: Put it together
+        run: |
+          python make_short.py "$SCRIPT" out
+          NAME="$(basename "$SCRIPT" .json)"
+          gh release create "$NAME-cut-$GITHUB_RUN_NUMBER" "out/$NAME.mp4" --prerelease \
+            --title "$(head -1 out/upload.txt)" --notes-file out/upload.txt
