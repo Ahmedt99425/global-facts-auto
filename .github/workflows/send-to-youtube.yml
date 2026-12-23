@@ -8,7 +8,7 @@ on:
         description: "Full name of the YouTube channel, e.g. Scars To Sparks History"
         required: true
       release:
-        description: "Release tag, e.g. 001-venus-2"
+        description: "Release tag (001-venus-2), or a branch upload/NAME that holds video.mp4 and notes.txt"
         required: true
       privacy:
         description: "Who can see it (test = check only, send nothing)"
@@ -20,7 +20,7 @@ on:
         required: false
 
 permissions:
-  contents: read
+  contents: write  # only to remove an upload/ branch once its video is at Buffer
 
 concurrency:
   group: send-to-youtube
@@ -41,9 +41,20 @@ jobs:
       - name: Get the finished video
         run: |
           mkdir out
-          gh release download "$RELEASE" -p "*.mp4" -D out
-          gh release view "$RELEASE" --json body --jq .body > notes.txt
+          case "$RELEASE" in
+            upload/*)
+              git fetch -q --depth 1 origin "refs/heads/$RELEASE"
+              mkdir up && git archive FETCH_HEAD | tar -x -C up
+              cat up/video.mp4* > out/video.mp4   # large videos arrive in parts: video.mp4.aa, .ab ...
+              cp up/notes.txt notes.txt ;;
+            *)
+              gh release download "$RELEASE" -p "*.mp4" -D out
+              gh release view "$RELEASE" --json body --jq .body > notes.txt ;;
+          esac
       - name: Send
         env:
           BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
         run: python3 buffer_post.py send "$CHANNEL" "$(ls out/*.mp4 | head -1)" notes.txt "$PRIVACY" ${DUE:+"$DUE"}
+      - name: Remove the delivered upload
+        if: startsWith(inputs.release, 'upload/') && inputs.privacy != 'test'
+        run: git push -q origin --delete "refs/heads/$RELEASE"
