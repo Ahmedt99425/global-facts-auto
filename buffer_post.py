@@ -9,6 +9,21 @@ API = "https://api.buffer.com"
 SERVICE = "youtube"
 
 
+def key_shape(key):
+    """Describes a wrong paste without revealing the key."""
+    if key.lower().startswith("http"):
+        return "the saved text is a web address"
+    if "BUFFER_API_KEY" in key or "github-shorts" in key:
+        return "the saved text is a name, not the key"
+    if any(c.isspace() for c in key):
+        return "the saved text has spaces or line breaks inside"
+    if "*" in key or "\u2022" in key or "..." in key or "\u2026" in key:
+        return "the saved text is a hidden or shortened key"
+    if not key.isascii():
+        return "the saved text has unusual characters"
+    return "the saved text is very short" if len(key) < 20 else "the saved text looks like a key"
+
+
 def ask(query, **variables):
     key = os.environ.get("BUFFER_API_KEY", "").strip()
     if not key:
@@ -16,7 +31,8 @@ def ask(query, **variables):
     r = requests.post(API, json={"query": query, "variables": variables},
                       headers={"Authorization": f"Bearer {key}"}, timeout=60)
     if r.status_code in (401, 403):
-        raise SystemExit(f"PROBLEM: Buffer refused the key (HTTP {r.status_code})")
+        raise SystemExit(f"PROBLEM: Buffer refused the key (HTTP {r.status_code}); {key_shape(key)}; "
+                         f"Buffer says: {r.text[:200].replace(key, '***')}")
     try:
         body = r.json()
     except ValueError:
