@@ -88,7 +88,7 @@ def make(spans, seed=3):
     for i in range(30):
         click(a + 0.25 + i * 0.085, 0.10, 1400 + 60 * i)
     a, b = s(7)                                             # rise into totality
-    hit = a + 0.80 * (b - a)
+    hit = a + 0.772 * (b - a)
     out[:n] += band(rng.normal(size=n), 200, 2200) * np.clip((t - a - 0.8) / (hit - a - 0.8), 0, 1) ** 3 * (t < hit) * 0.26
     boom(hit, 0.75)
     boom(s(8)[0] + 0.05, 0.35)
