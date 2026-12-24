@@ -17,4 +17,4 @@ jobs:
       - name: Move
         env:
           BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
-        run: python3 move_post.py "Wrong Blueprint" 2026-12-25T16:00:00Z 2026-12-24T16:00:00Z
+        run: python3 move_post.py "İzden Kıvılcıma" 2026-12-25T17:00:00Z 2026-12-24T16:30:00Z
