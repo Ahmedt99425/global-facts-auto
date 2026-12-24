@@ -1,0 +1,20 @@
+name: Move a planned post  # changes only the time of one planned post
+
+on:
+  push:
+    branches: [move-post]
+
+permissions:
+  contents: read
+
+jobs:
+  move:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: pip install -q requests==2.34.2 --break-system-packages
+      - name: Move
+        env:
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+        run: python3 move_post.py "Wrong Blueprint" 2026-12-25T16:00:00Z 2026-12-24T16:00:00Z
