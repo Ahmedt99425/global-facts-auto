@@ -1,0 +1,16 @@
+name: Peek post  # reads only
+on:
+  push:
+    branches: [peek-post]
+permissions:
+  contents: read
+jobs:
+  peek:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: pip install -q requests==2.34.2 --break-system-packages
+      - env:
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+        run: python3 peek_post.py "Scars To Sparks History"
