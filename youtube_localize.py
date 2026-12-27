@@ -36,7 +36,8 @@ def shapes():
     for n, v in (("YT_CLIENT_ID", cid), ("YT_CLIENT_SECRET", sec), ("YT_REFRESH_TOKEN", ref)):
         if any(c in v for c in "\"'“”‘’") or not v.isascii():
             notes.append(f"{n} has quote marks or non-English letters inside")
-    return "; ".join(notes) or "all three look the right shape"
+    notes.append(f"lengths: client id {len(cid)}, secret {len(sec)} (a Google secret has 35), refresh token {len(ref)}")
+    return "; ".join(notes)
 
 
 def token():
