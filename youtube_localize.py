@@ -8,7 +8,7 @@ CHANNEL is the channel's name; nothing is read or written unless the signed-in c
 TITLE is the video's title on YouTube (the Turkish one); exactly one recent upload must have it.
 LANGS.json: {"en": {"title": "...", "description": "..."}, "de": {...}}. The Turkish title, description and tags stay as they are.
 """
-import json, os, re, sys, unicodedata
+import hashlib, json, os, re, sys, unicodedata
 from pathlib import Path
 
 import requests
@@ -36,7 +36,9 @@ def shapes():
     for n, v in (("YT_CLIENT_ID", cid), ("YT_CLIENT_SECRET", sec), ("YT_REFRESH_TOKEN", ref)):
         if any(c in v for c in "\"'“”‘’") or not v.isascii():
             notes.append(f"{n} has quote marks or non-English letters inside")
-    notes.append(f"lengths: client id {len(cid)}, secret {len(sec)} (a Google secret has 35), refresh token {len(ref)}")
+    mark = lambda v: hashlib.sha256(v.encode()).hexdigest()[:6]   # changes when the saved value changes; reveals nothing
+    notes.append(f"lengths: client id {len(cid)}, secret {len(sec)} (a Google secret has 35), refresh token {len(ref)}; "
+                 f"marks: {mark(cid)} {mark(sec)} {mark(ref)}")
     return "; ".join(notes)
 
 
