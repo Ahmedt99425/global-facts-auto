@@ -37,11 +37,14 @@ jobs:
       YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
       YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
       YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+      # true when a key was saved under the Variables tab instead of Secrets (only yes/no is shown, never a value)
+      IN_VARIABLES: ${{ vars.YT_CLIENT_ID != '' || vars.YT_CLIENT_SECRET != '' || vars.YT_REFRESH_TOKEN != '' }}
     steps:
       - uses: actions/checkout@v7
       - run: pip install -q requests==2.34.2 --break-system-packages
       - name: Run
         run: |
+          if [ "$IN_VARIABLES" = true ]; then echo "NOTE: a YT_ key is also saved under Variables; only the Secrets tab is used"; fi
           if [ "$MODE" = check ]; then
             python3 youtube_localize.py check "$CHANNEL"
           else
