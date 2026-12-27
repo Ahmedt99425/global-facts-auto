@@ -1,0 +1,50 @@
+name: Add translations on YouTube
+
+# Only runs when someone starts it. Adds translated titles and descriptions to a video that is already on YouTube.
+on:
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: "Channel name, e.g. İzden Kıvılcıma"
+        required: true
+      mode:
+        description: "check = read the channel only; test = find the video, write nothing; write = add the translations"
+        type: choice
+        options: [check, test, write]
+        default: check
+      title:
+        description: "The video's title on YouTube (Turkish), for test and write"
+        required: false
+      langs:
+        description: 'JSON like {"en":{"title":"...","description":"..."},"de":{...}}, for test and write'
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: add-translations
+
+jobs:
+  translate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      CHANNEL: ${{ inputs.channel }}
+      MODE: ${{ inputs.mode }}
+      TITLE: ${{ inputs.title }}
+      LANGS: ${{ inputs.langs }}
+      YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+      YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+      YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: pip install -q requests==2.34.2 --break-system-packages
+      - name: Run
+        run: |
+          if [ "$MODE" = check ]; then
+            python3 youtube_localize.py check "$CHANNEL"
+          else
+            printf '%s' "$LANGS" > langs.json
+            python3 youtube_localize.py "$MODE" "$CHANNEL" "$TITLE" langs.json
+          fi
