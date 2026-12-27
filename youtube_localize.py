@@ -132,6 +132,8 @@ def localize(tok, vid, langs, write):
     if base != "tr" and not base.startswith("tr"):
         raise SystemExit(f"PROBLEM: the video's own language is set to '{base}', not Turkish; nothing done")
     loc = dict(v.get("localizations") or {})
+    for code, l in sorted(loc.items()):
+        print(f"NOW {code}: {l.get('title', '')}")
     loc.update(langs)
     print(f"VIDEO {vid} | {sn['title']} | own language {base}")
     for code, l in langs.items():
@@ -148,6 +150,11 @@ def localize(tok, vid, langs, write):
     call("PUT", "videos", tok, params={"part": "snippet,localizations"}, json=body)
     back = call("GET", "videos", tok, params={"part": "snippet,localizations", "id": vid})["items"][0]
     bad = [c for c, l in langs.items() if (back.get("localizations") or {}).get(c, {}).get("title") != l["title"]]
+    if bad:
+        import time
+        time.sleep(20)   # YouTube can take a moment to show a change
+        back = call("GET", "videos", tok, params={"part": "snippet,localizations", "id": vid})["items"][0]
+        bad = [c for c, l in langs.items() if (back.get("localizations") or {}).get(c, {}).get("title") != l["title"]]
     if bad or back["snippet"]["title"] != sn["title"]:
         raise SystemExit("PROBLEM: read-back does not match for " + ", ".join(bad or ["the Turkish title"]))
     print("DONE: " + ", ".join(langs) + " added and read back")
