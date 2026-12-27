@@ -16,6 +16,23 @@ import requests
 API = "https://www.googleapis.com/youtube/v3"
 
 
+def shapes():
+    """Says which saved value looks wrong, without showing any of them."""
+    cid, sec, ref = (os.environ.get(n, "").strip() for n in ("YT_CLIENT_ID", "YT_CLIENT_SECRET", "YT_REFRESH_TOKEN"))
+    notes = []
+    if not cid.endswith(".apps.googleusercontent.com"):
+        notes.append("YT_CLIENT_ID does not end with .apps.googleusercontent.com" +
+                     (" (it looks like the secret: the two may be swapped)" if sec.endswith(".apps.googleusercontent.com") or cid.startswith("GOCSPX-") else ""))
+    if not sec.startswith("GOCSPX-"):
+        notes.append("YT_CLIENT_SECRET does not start with GOCSPX-")
+    if not ref.startswith("1//"):
+        notes.append("YT_REFRESH_TOKEN does not start with 1//")
+    for n, v in (("YT_CLIENT_ID", cid), ("YT_CLIENT_SECRET", sec), ("YT_REFRESH_TOKEN", ref)):
+        if any(c in v for c in "\"' ") or not v.isascii():
+            notes.append(f"{n} has quotes, spaces or unusual characters inside")
+    return "; ".join(notes) or "all three look the right shape"
+
+
 def token():
     need = ("YT_CLIENT_ID", "YT_CLIENT_SECRET", "YT_REFRESH_TOKEN")
     missing = [n for n in need if not os.environ.get(n, "").strip()]
@@ -25,9 +42,19 @@ def token():
         "client_id": os.environ["YT_CLIENT_ID"].strip(), "client_secret": os.environ["YT_CLIENT_SECRET"].strip(),
         "refresh_token": os.environ["YT_REFRESH_TOKEN"].strip(), "grant_type": "refresh_token"})
     if r.status_code != 200:
-        err = (r.json() if r.headers.get("content-type", "").startswith("application/json") else {}).get("error", r.status_code)
-        hint = " (the permission may have run out: in Google Cloud the app must be 'In production', not 'Testing')" if err == "invalid_grant" else ""
-        raise SystemExit(f"PROBLEM: Google refused the saved permission: {err}{hint}")
+        try:
+            body = r.json()
+        except ValueError:
+            body = {}
+        err, why = body.get("error", r.status_code), body.get("error_description", "")
+        if err == "invalid_grant":
+            raise SystemExit("PROBLEM: PERMISSION EXPIRED. Google no longer accepts the saved refresh token "
+                             f"({why}). While the Google app is in 'Testing' this happens every 7 days. Renew it: "
+                             "OAuth Playground steps 6-9, then replace the YT_REFRESH_TOKEN secret.")
+        if err in ("invalid_client", "unauthorized_client"):
+            raise SystemExit(f"PROBLEM: Google does not accept the client ID and secret pair ({err}: {why}). "
+                             f"Check: {shapes()}. The refresh token must also come from the same client.")
+        raise SystemExit(f"PROBLEM: Google refused the saved permission: {err} {why}")
     return r.json()["access_token"]
 
 
