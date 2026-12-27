@@ -16,9 +16,15 @@ import requests
 API = "https://www.googleapis.com/youtube/v3"
 
 
+def clean(name):
+    """Saved values never hold spaces or line breaks; a phone often adds them when copying, so they are dropped."""
+    v = "".join(os.environ.get(name, "").split())
+    return v.strip("\"'“”‘’")
+
+
 def shapes():
     """Says which saved value looks wrong, without showing any of them."""
-    cid, sec, ref = (os.environ.get(n, "").strip() for n in ("YT_CLIENT_ID", "YT_CLIENT_SECRET", "YT_REFRESH_TOKEN"))
+    cid, sec, ref = (clean(n) for n in ("YT_CLIENT_ID", "YT_CLIENT_SECRET", "YT_REFRESH_TOKEN"))
     notes = []
     if not cid.endswith(".apps.googleusercontent.com"):
         notes.append("YT_CLIENT_ID does not end with .apps.googleusercontent.com" +
@@ -28,19 +34,19 @@ def shapes():
     if not ref.startswith("1//"):
         notes.append("YT_REFRESH_TOKEN does not start with 1//")
     for n, v in (("YT_CLIENT_ID", cid), ("YT_CLIENT_SECRET", sec), ("YT_REFRESH_TOKEN", ref)):
-        if any(c in v for c in "\"' ") or not v.isascii():
-            notes.append(f"{n} has quotes, spaces or unusual characters inside")
+        if any(c in v for c in "\"'“”‘’") or not v.isascii():
+            notes.append(f"{n} has quote marks or non-English letters inside")
     return "; ".join(notes) or "all three look the right shape"
 
 
 def token():
     need = ("YT_CLIENT_ID", "YT_CLIENT_SECRET", "YT_REFRESH_TOKEN")
-    missing = [n for n in need if not os.environ.get(n, "").strip()]
+    missing = [n for n in need if not clean(n)]
     if missing:
         raise SystemExit("PROBLEM: these secrets are missing or empty: " + ", ".join(missing))
     r = requests.post("https://oauth2.googleapis.com/token", timeout=60, data={
-        "client_id": os.environ["YT_CLIENT_ID"].strip(), "client_secret": os.environ["YT_CLIENT_SECRET"].strip(),
-        "refresh_token": os.environ["YT_REFRESH_TOKEN"].strip(), "grant_type": "refresh_token"})
+        "client_id": clean("YT_CLIENT_ID"), "client_secret": clean("YT_CLIENT_SECRET"),
+        "refresh_token": clean("YT_REFRESH_TOKEN"), "grant_type": "refresh_token"})
     if r.status_code != 200:
         try:
             body = r.json()
