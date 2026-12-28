@@ -1,11 +1,12 @@
 """Talks to Buffer. The key comes from the BUFFER_API_KEY secret and is never printed.
 
 usage: python buffer_post.py check      # reads the connected channels, posts nothing
+       python buffer_post.py report     # one REPORT line (JSON) per recent post: status, times, link, error; posts nothing
        python buffer_post.py send CHANNEL VIDEO NOTES test|private|public [TIME]   # TIME like 2026-12-24T16:00:00Z
 CHANNEL is the full name of the YouTube channel; nothing is sent unless exactly one connected channel has it.
 test checks the channel, video, title and text, and sends nothing.
 """
-import base64, os, sys, time, unicodedata
+import base64, json, os, re, sys, time, unicodedata
 from pathlib import Path
 
 import requests
@@ -100,32 +101,53 @@ def upload(path, org):
     return asset["id"]
 
 
+# YouTube categories this automation chooses from (the user's list, 28 Dec 2026). Notes without a Category line keep the old 28.
+CATEGORIES = {"1": "Film & Animation", "15": "Pets & Animals", "24": "Entertainment", "27": "Education", "28": "Science & Technology"}
+DEFAULT_CATEGORY = "28"
+
+
+def read_category(text):
+    """Takes an optional line 'Category: N' out of the notes; returns (notes without it, category id or '')."""
+    found = re.findall(r"^[ \t]*Category:[ \t]*(\d+)[ \t]*$", text, flags=re.M)
+    if len(found) > 1:
+        raise SystemExit("PROBLEM: the notes have more than one Category line")
+    if found and found[0] not in CATEGORIES:
+        raise SystemExit(f"PROBLEM: category {found[0]} is not one of " + ", ".join(CATEGORIES))
+    return re.sub(r"^[ \t]*Category:[ \t]*\d+[ \t]*\n?", "", text, flags=re.M), (found[0] if found else "")
+
+
 def read_notes(path):
-    """upload.txt -> title and description. Buffer has no field for YouTube tags, so they become hashtags."""
-    title, body = path.read_text(encoding="utf-8").strip().split("\n", 1)
+    """upload.txt -> title, description and category. Buffer has no field for YouTube tags, so they become hashtags."""
+    title, body, _ = read_notes_full(path)
+    return title, body
+
+
+def read_notes_full(path):
+    text, category = read_category(path.read_text(encoding="utf-8").strip())
+    title, body = text.strip().split("\n", 1)
     body, tags = body.rsplit("Tags:", 1)
     hashtags = " ".join("#" + t.strip().replace(" ", "") for t in tags.split(",")[:3])
     body = body.replace("https://", "").replace("<", "").replace(">", "").strip()   # no live links needed
-    return title.strip()[:100], f"{body}\n\n{hashtags}"[:4900]
+    return title.strip()[:100], f"{body}\n\n{hashtags}"[:4900], category or DEFAULT_CATEGORY
 
 
 def send(channel, video, notes, privacy, due):
     org, ch = youtube_channel(channel)
-    title, text = read_notes(notes)
+    title, text, category = read_notes_full(notes)
     if privacy == "test":
         print(f"TEST ok, nothing sent: {ch['displayName'] or ch['name']} | {title} | {len(text)} characters | "
-              f"{video.stat().st_size / 1e6:.1f} MB | {due or 'now'}")
+              f"{video.stat().st_size / 1e6:.1f} MB | {due or 'now'} | category {category}")
         return
     post = {"channelId": ch["id"], "text": text, "schedulingType": "automatic", "needsApproval": False,
             "assets": [{"video": {"id": upload(video, org)}}],
-            "metadata": {"youtube": {"title": title, "categoryId": "28", "privacy": privacy, "madeForKids": False,
+            "metadata": {"youtube": {"title": title, "categoryId": category, "privacy": privacy, "madeForKids": False,
                                      "type": "short"}}}
     post.update({"mode": "customScheduled", "dueAt": due} if due else {"mode": "shareNow"})
     result = ask("mutation($i: CreatePostInput!) { createPost(input: $i) { __typename "
                  "... on PostActionSuccess { post { id } } ... on MutationError { message } } }", i=post)["createPost"]
     if "post" not in result:
         raise SystemExit(f"PROBLEM: Buffer did not accept the post: {result.get('message', result)}")
-    print(f"SENT to {ch['displayName'] or ch['name']}: {title} | {privacy} | {due or 'now'}")
+    print(f"SENT to {ch['displayName'] or ch['name']}: {title} | {privacy} | {due or 'now'} | category {category} | post {result['post']['id']}")
 
 
 def status(org, ch):
@@ -139,12 +161,27 @@ def status(org, ch):
               "| error:", (n["error"] or {}).get("message"), "| link:", "yes" if n["externalLink"] else "no")
 
 
+def report():
+    """One REPORT line per recent post of every connected YouTube channel, for the panel's publish tracking."""
+    for org, ch in youtube_channels():
+        data = ask("query($i: PostsInput!) { posts(first: 50, input: $i) { edges { node "
+                   "{ id status dueAt sentAt externalLink error { message } } } } }",
+                   i={"organizationId": org, "filter": {"channelIds": [ch["id"]]}})
+        for e in data["posts"]["edges"]:
+            n = e["node"]
+            print("REPORT " + json.dumps({"channel": ch["displayName"] or ch["name"], "post": n["id"], "status": n["status"],
+                                          "dueAt": n["dueAt"], "sentAt": n["sentAt"], "link": n["externalLink"],
+                                          "error": (n["error"] or {}).get("message")}, ensure_ascii=False))
+
+
 if __name__ == "__main__":
     if sys.argv[1:] == ["check"]:
         for org, ch in youtube_channels():
             print("OK channel:", ch["displayName"] or ch["name"], "| locked:", ch["isLocked"],
                   "| paused:", ch["isQueuePaused"], "| timezone:", ch["timezone"])
             status(org, ch)
+    elif sys.argv[1:] == ["report"]:
+        report()
     elif len(sys.argv) in (6, 7) and sys.argv[1] == "send" and sys.argv[5] in ("test", "private", "public"):
         send(sys.argv[2], Path(sys.argv[3]), Path(sys.argv[4]), sys.argv[5], sys.argv[6] if len(sys.argv) == 7 else "")
     else:

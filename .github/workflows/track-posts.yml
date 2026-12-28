@@ -1,0 +1,52 @@
+name: Track posts
+
+# Only runs when someone starts it. report = reads Buffer and YouTube, changes nothing.
+# category-test / category-write = sets the YouTube category of one video that is already on YouTube.
+on:
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: "Channel name, e.g. İzden Kıvılcıma"
+        required: true
+      mode:
+        type: choice
+        options: [report, category-test, category-write]
+        default: report
+      title:
+        description: "For category: the video's title on YouTube"
+        required: false
+      category:
+        description: "For category: 1, 15, 24, 27 or 28"
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: track-posts
+
+jobs:
+  track:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      CHANNEL: ${{ inputs.channel }}
+      MODE: ${{ inputs.mode }}
+      TITLE: ${{ inputs.title }}
+      CATEGORY: ${{ inputs.category }}
+      BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+      YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+      YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+      YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: pip install -q requests==2.34.2 --break-system-packages
+      - name: Run
+        run: |
+          case "$MODE" in
+            report)
+              python3 buffer_post.py report || echo "PROBLEM: Buffer could not be read"
+              python3 youtube_localize.py status "$CHANNEL" || echo "PROBLEM: YouTube could not be read" ;;
+            category-test) python3 youtube_localize.py category test "$CHANNEL" "$TITLE" "$CATEGORY" ;;
+            category-write) python3 youtube_localize.py category write "$CHANNEL" "$TITLE" "$CATEGORY" ;;
+          esac

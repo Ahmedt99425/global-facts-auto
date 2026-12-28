@@ -4,6 +4,8 @@ The keys come from the YT_CLIENT_ID, YT_CLIENT_SECRET and YT_REFRESH_TOKEN secre
 usage: python youtube_localize.py check CHANNEL                       # reads the channel and its latest uploads, writes nothing
        python youtube_localize.py test  CHANNEL TITLE LANGS.json      # finds the video and shows what would change, writes nothing
        python youtube_localize.py write CHANNEL TITLE LANGS.json      # writes the translations, then reads them back
+       python youtube_localize.py status CHANNEL                      # one VIDEO line (JSON) per recent upload: id, link, category, privacy; writes nothing
+       python youtube_localize.py category test|write CHANNEL TITLE CATEGORY_ID   # sets one video's YouTube category, then reads it back
 CHANNEL is the channel's name; nothing is read or written unless the signed-in channel has it.
 TITLE is the video's title on YouTube (the Turkish one); exactly one recent upload must have it.
 LANGS.json: {"en": {"title": "...", "description": "..."}, "de": {...}}. The Turkish title, description and tags stay as they are.
@@ -160,6 +162,51 @@ def localize(tok, vid, langs, write):
     print("DONE: " + ", ".join(langs) + " added and read back")
 
 
+CATEGORIES = {"1", "15", "24", "27", "28"}   # Film & Animation, Pets & Animals, Entertainment, Education, Science & Technology
+
+
+def status(tok, ch):
+    """Reads the recent uploads with the category YouTube really holds for each."""
+    ids = [v for v, _ in uploads(tok, ch)]
+    if not ids:
+        return
+    items = call("GET", "videos", tok, params={"part": "snippet,status", "id": ",".join(ids)}).get("items", [])
+    for v in items:
+        sn, st = v["snippet"], v.get("status", {})
+        print("VIDEO " + json.dumps({"id": v["id"], "title": sn["title"], "categoryId": sn.get("categoryId"),
+                                     "privacy": st.get("privacyStatus"), "uploadStatus": st.get("uploadStatus"),
+                                     "failure": st.get("failureReason") or st.get("rejectionReason"),
+                                     "publishedAt": sn.get("publishedAt"), "publishAt": st.get("publishAt"),
+                                     "url": f"https://www.youtube.com/shorts/{v['id']}"}, ensure_ascii=False))
+
+
+def set_category(tok, vid, category, write):
+    """Changes only the category; title, description, tags, languages and translations stay as they are."""
+    if category not in CATEGORIES:
+        raise SystemExit(f"PROBLEM: category {category} is not one of " + ", ".join(sorted(CATEGORIES)))
+    sn = call("GET", "videos", tok, params={"part": "snippet", "id": vid})["items"][0]["snippet"]
+    print(f"VIDEO {vid} | {sn['title']} | category now {sn.get('categoryId')} | wanted {category}")
+    if sn.get("categoryId") == category:
+        print("SAME, nothing to change")
+        return
+    if not write:
+        print("TEST ok, nothing written")
+        return
+    body = {"id": vid, "snippet": {"title": sn["title"], "description": sn.get("description", ""), "categoryId": category}}
+    for k in ("tags", "defaultLanguage", "defaultAudioLanguage"):
+        if sn.get(k):
+            body["snippet"][k] = sn[k]
+    call("PUT", "videos", tok, params={"part": "snippet"}, json=body)
+    import time
+    for wait in (0, 20):
+        time.sleep(wait)
+        back = call("GET", "videos", tok, params={"part": "snippet", "id": vid})["items"][0]["snippet"]
+        if back.get("categoryId") == category and back["title"] == sn["title"]:
+            print(f"DONE: category {category}, read back")
+            return
+    raise SystemExit(f"PROBLEM: read-back shows category {back.get('categoryId')}, not {category}")
+
+
 if __name__ == "__main__":
     a = sys.argv[1:]
     if len(a) == 2 and a[0] == "check":
@@ -167,6 +214,13 @@ if __name__ == "__main__":
         print("OK channel:", ch["snippet"]["title"])
         for vid, t in uploads(tok, ch)[:5]:
             print("UPLOAD", vid, "|", t)
+    elif len(a) == 2 and a[0] == "status":
+        tok = token(); ch = channel(tok, a[1])
+        print("OK channel:", ch["snippet"]["title"])
+        status(tok, ch)
+    elif len(a) == 5 and a[0] == "category" and a[1] in ("test", "write"):
+        tok = token(); ch = channel(tok, a[2])
+        set_category(tok, find(tok, ch, a[3]), a[4], a[1] == "write")
     elif len(a) == 4 and a[0] in ("test", "write"):
         langs = read_langs(a[3])
         tok = token(); ch = channel(tok, a[1])
