@@ -1,0 +1,42 @@
+name: Translate new videos
+
+# Every two hours: adds the prepared translations to videos that went live. Adds only what is missing.
+# The 06:41 UTC run is the daily alarm: it alone fails (and GitHub mails the owner) when Google's permission has expired.
+on:
+  schedule:
+    - cron: "23 */2 * * *"
+    - cron: "41 6 * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [test, write]
+        default: test
+
+permissions:
+  contents: read
+
+concurrency:
+  group: track-posts
+
+jobs:
+  translate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      MODE: ${{ inputs.mode || 'write' }}
+      QUIET: ${{ github.event.schedule == '23 */2 * * *' }}
+      YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+      YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+      YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: pip install -q requests==2.34.2 --break-system-packages
+      - name: Run
+        run: |
+          set -o pipefail
+          if python3 auto_translate.py "$MODE" 2>&1 | tee out.txt; then exit 0; fi
+          if [ "$QUIET" = true ] && grep -q "PERMISSION EXPIRED" out.txt; then
+            echo "::warning::Google permission expired; translations wait until it is renewed"; exit 0
+          fi
+          exit 1
