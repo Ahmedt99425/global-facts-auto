@@ -17,4 +17,11 @@ jobs:
       - name: Move
         env:
           BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
-        run: python3 move_post.py "İzden Kıvılcıma" 2026-12-25T17:00:00Z 2026-12-24T16:30:00Z
+        run: python3 move_posts.py "İzden Kıvılcıma"
+      - name: Read public counts
+        if: always()
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+        run: python3 read_stats.py "İzden Kıvılcıma"
