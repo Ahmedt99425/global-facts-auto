@@ -14,8 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: pip install -q requests==2.34.2 --break-system-packages
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
-      - name: Show small frames
+      - name: Move
         env:
           BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
-        run: python3 sheets.py "İzden Kıvılcıma"
+        run: python3 move_posts.py "İzden Kıvılcıma"
