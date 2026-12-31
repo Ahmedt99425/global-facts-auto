@@ -15,12 +15,7 @@ jobs:
       - uses: actions/checkout@v7
       - run: pip install -q requests==2.34.2 --break-system-packages
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
-      - name: Check the planned videos
+      - name: Show small frames
         env:
           BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
-        run: python3 check_videos.py "İzden Kıvılcıma"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: sheets
-          path: out
-          retention-days: 1
+        run: python3 sheets.py "İzden Kıvılcıma"
