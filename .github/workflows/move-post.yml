@@ -14,14 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: pip install -q requests==2.34.2 --break-system-packages
-      - name: Move
+      - name: Read planned posts
         env:
           BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
-        run: python3 move_posts.py "İzden Kıvılcıma"
-      - name: Read public counts
-        if: always()
-        env:
-          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
-          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
-          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
-        run: python3 read_stats.py "İzden Kıvılcıma"
+        run: python3 inspect_posts.py "İzden Kıvılcıma"
