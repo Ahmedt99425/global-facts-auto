@@ -1,8 +1,8 @@
-"""Reads whether YouTube handles are in use. Changes nothing."""
+"""Searches YouTube for channels with a similar name. Changes nothing."""
 import youtube_localize as yl
 tok = yl.token()
-names = "kivo kivoworld kivosworld kivotheexplorer kivoexplores kivoshorts kivoadventures hellokivo kivotoon kivilo kivibo kivuko kivoland pufko pofuko tozbo zumiko tumbiko tupiko tolbi tolbiko gubbo mavko bumbik pimboo lumbik zibbik mintoko mintiko tealo tealiko kasho kashko kashiko pebbo pebbiko wobbik noppo noppiko tibbo tibbiko nubbiko zuppiko".split()
-for n in names:
-    for h in (n, n + "world", n + "shorts") if n not in ("kivoworld", "kivosworld") and not n.startswith("kivo") else (n,):
-        r = yl.call("GET", "channels", tok, params={"part": "snippet,statistics", "forHandle": "@" + h}).get("items", [])
-        print(f"STAT {h:22} " + (f"USED | {r[0]['snippet']['title']} | subs {r[0]['statistics'].get('subscriberCount')} | videos {r[0]['statistics'].get('videoCount')}" if r else "FREE"))
+for n in ("Kivilo", "Tolbiko", "Lumbik", "Tealiko", "Pebbiko"):
+    r = yl.call("GET", "search", tok, params={"part": "snippet", "q": n, "type": "channel", "maxResults": 8}).get("items", [])
+    print(f"STAT {n}: " + " ; ".join(i["snippet"]["title"] for i in r))
+    r = yl.call("GET", "search", tok, params={"part": "snippet", "q": n + " cartoon", "type": "video", "maxResults": 5}).get("items", [])
+    print(f"STAT {n} videos: " + " ; ".join(i["snippet"]["title"][:60] for i in r))
